@@ -1,7 +1,7 @@
 services:
   localsend:
-    # Image is built by update.sh (resolves the latest GitHub release).
-    # First run: bash update.sh
+    # Image is built by build.sh (resolves the latest GitHub release).
+    # First run: bash build.sh
     image: localsend-cli:latest
     container_name: localsend
     restart: unless-stopped

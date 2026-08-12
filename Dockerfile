@@ -1,4 +1,4 @@
-# Version is not hardcoded: update.sh resolves the latest GitHub release and
+# Version is not hardcoded: build.sh resolves the latest GitHub release and
 # passes it via --build-arg VERSION
 ARG VERSION
 

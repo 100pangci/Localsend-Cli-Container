@@ -2,7 +2,7 @@
 # LocalSend CLI auto-update: resolve the latest GitHub release, rebuild the image
 # and recreate the container when a new version is available.
 # Scheduled via the systemd user timer (localsend-update.timer, Monday 04:00);
-# run manually with: bash update.sh
+# run manually with: bash build.sh
 # First use: podman attach localsend, press P on an incoming request to pair a
 # device (paired devices are auto-accepted afterwards).
 # If a proxy is required to reach GitHub, set HTTP_PROXY/HTTPS_PROXY (e.g. in

@@ -1,4 +1,4 @@
-# Installed version on this machine (maintained by update.sh, machine state)
+# Installed version on this machine (maintained by build.sh, machine state)
 VERSION
 
 # Local configuration (mount path, see .env.example)

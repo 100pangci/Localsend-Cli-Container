@@ -28,7 +28,7 @@
    - `podman attach localsend` → `docker attach localsend`
    - `podman image prune -f` → `docker image prune -f`
 2. **删除 `docker-compose.yml` 中的 `userns_mode: keep-id`** — 这是 podman 专有配置。Docker 默认将容器内 UID 直接对应宿主 UID,宿主上属主为 UID 1000 的挂载目录,容器内 UID 1000 本就可写。其余配置原样保留。
-3. **`update.sh` 内部使用 podman**。可以手动执行等价的 `docker build --network=host --build-arg VERSION=... -t localsend-cli:latest .` + `docker compose up -d --force-recreate`,或直接 `sed -i 's/\bpodman\b/docker/g' update.sh` 转换脚本。
+3. **`build.sh` 内部使用 podman**。可以手动执行等价的 `docker build --network=host --build-arg VERSION=... -t localsend-cli:latest .` + `docker compose up -d --force-recreate`,或直接 `sed -i 's/\bpodman\b/docker/g' build.sh` 转换脚本。
 4. **`:z` 挂载选项**在非 SELinux 系统上无害,支持 SELinux 的 Docker 守护进程也可用,保留即可。
 5. `Dockerfile`、`docker-compose.yml`、`.env.example` 和 systemd 单元完全兼容,无需改动。
 
@@ -36,7 +36,7 @@
 
 ```bash
 cp .env.example .env        # 按需修改
-bash update.sh              # 构建最新版本镜像并启动容器
+bash build.sh              # 构建最新版本镜像并启动容器
 systemctl --user enable --now localsend-update.timer   # 每周自动更新(可选)
 ```
 
@@ -62,7 +62,7 @@ systemctl --user enable --now localsend-update.timer   # 每周自动更新(可�
 
 ## 自动更新
 
-`update.sh` 从 GitHub API 获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本则重建镜像并重建容器。手动执行 `bash update.sh`,或用附带的 systemd 用户定时器每周自动执行:
+`build.sh` 从 GitHub API 获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本则重建镜像并重建容器。手动执行 `bash build.sh`,或用附带的 systemd 用户定时器每周自动执行:
 
 ```bash
 systemctl --user enable --now localsend-update.timer
@@ -79,7 +79,7 @@ systemctl --user enable --now localsend-update.timer
 ```
 ├── Dockerfile          # 多阶段构建;版本经 --build-arg 传入(零硬编码)
 ├── docker-compose.yml # host 网络、keep-id 用户命名空间、持久化配置挂载
-├── update.sh           # 检查最新 release → 构建 → 重建容器
+├── build.sh           # 检查最新 release → 构建 → 重建容器
 ├── .env.example        # .env 模板(LOCALSEND_DESTINATION)
 └── config/             # 持久化配置与配对数据(已 gitignore)
     └── localsend-cli/
