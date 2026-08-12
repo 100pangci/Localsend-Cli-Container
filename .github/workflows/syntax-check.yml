@@ -1,0 +1,36 @@
+name: Syntax check
+
+on:
+  push:
+    paths:
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - 'build.sh'
+      - '.github/workflows/syntax-check.yml'
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - 'build.sh'
+      - '.github/workflows/syntax-check.yml'
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shellcheck build.sh
+        run: shellcheck build.sh
+
+      - name: Compose config validation
+        run: |
+          python3 -c "import yaml; yaml.safe_load(open('docker-compose.yml'))"
+          docker compose config --quiet
+
+      - name: Dockerfile lint (hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error
