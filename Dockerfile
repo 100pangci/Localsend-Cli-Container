@@ -1,4 +1,5 @@
-# 版本不写死:由 update.sh 从 GitHub 最新 release 动态解析后通过 --build-arg 传入
+# Version is not hardcoded: update.sh resolves the latest GitHub release and
+# passes it via --build-arg VERSION
 ARG VERSION
 
 FROM docker.io/library/debian:bookworm-slim AS builder

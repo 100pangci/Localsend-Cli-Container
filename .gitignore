@@ -1,20 +1,21 @@
-# 本机已安装版本(update.sh 自动维护,机器状态不入库)
+# Installed version on this machine (maintained by update.sh, machine state)
 VERSION
 
-# 本机配置(挂载路径,参照 .env.example)
+# Local configuration (mount path, see .env.example)
 .env
 
-# 持久化配置与配对数据(identity/paired-v2.json,含设备私钥,勿入库)
+# Persistent config and pairing data (identity/paired-v2.json, contains the
+# device private key, do not commit)
 config/
 
-# 下载产物
+# Downloaded artifacts
 *.tar.gz
 
-# IDE / 编辑器
+# IDE / editors
 .idea/
 .vscode/
 *.swp
 
-# 操作系统
+# Operating system
 .DS_Store
 Thumbs.db
