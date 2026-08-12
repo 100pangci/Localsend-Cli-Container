@@ -1,0 +1,20 @@
+# 本机已安装版本(update.sh 自动维护,机器状态不入库)
+VERSION
+
+# 本机配置(挂载路径,参照 .env.example)
+.env
+
+# 持久化配置与配对数据(identity/paired-v2.json,含设备私钥,勿入库)
+config/
+
+# 下载产物
+*.tar.gz
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.swp
+
+# 操作系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,89 @@
+# LocalSend CLI 容器
+
+在 podman 容器中运行官方 [LocalSend](https://github.com/localsend/localsend) CLI,作为局域网文件接收端,支持自动更新。
+
+[English](README.md)
+
+## 特性
+
+- **host 网络** — 组播发现与 53317 端口直接在局域网内生效
+- **配置持久化** — 设置存放在 `config/localsend-cli/config.toml`(对应容器内 `~/.config/localsend-cli`),重建/重启容器均保留
+- **配对** — 每台设备按一次 `P` 配对,配对后永久自动接受
+- **自动更新** — 自动解析 GitHub 最新 release,重建镜像并重启容器(手动或 systemd 定时器)
+
+## 依赖
+
+- podman + podman-compose
+- 宿主机 curl 与 python3
+- (可选)GitHub 无法直连时,通过 `HTTP_PROXY`/`HTTPS_PROXY` 指定代理
+
+> **本项目是 podman,不是 docker。** 想用 Docker 运行,见下方 [Podman 与 Docker 的区别](#podman-与-docker-的区别)。
+
+## Podman 与 Docker 的区别
+
+本项目面向 **podman**(命令为 `podman compose`、`podman build`、`podman attach`)。如果使用 **Docker**,需要做以下改动:
+
+1. **所有 `podman` 命令换成 `docker`**:
+   - `podman compose up -d --force-recreate` → `docker compose up -d --force-recreate`
+   - `podman attach localsend` → `docker attach localsend`
+   - `podman image prune -f` → `docker image prune -f`
+2. **删除 `docker-compose.yml` 中的 `userns_mode: keep-id`** — 这是 podman 专有配置。Docker 默认将容器内 UID 直接对应宿主 UID,宿主上属主为 UID 1000 的挂载目录,容器内 UID 1000 本就可写。其余配置原样保留。
+3. **`update.sh` 内部使用 podman**。可以手动执行等价的 `docker build --network=host --build-arg VERSION=... -t localsend-cli:latest .` + `docker compose up -d --force-recreate`,或直接 `sed -i 's/\bpodman\b/docker/g' update.sh` 转换脚本。
+4. **`:z` 挂载选项**在非 SELinux 系统上无害,支持 SELinux 的 Docker 守护进程也可用,保留即可。
+5. `Dockerfile`、`docker-compose.yml`、`.env.example` 和 systemd 单元完全兼容,无需改动。
+
+## 快速开始
+
+```bash
+cp .env.example .env        # 按需修改
+bash update.sh              # 构建最新版本镜像并启动容器
+systemctl --user enable --now localsend-update.timer   # 每周自动更新(可选)
+```
+
+## 使用方法
+
+1. 局域网内的设备按别名(默认 `localsend-nas`)发现接收端,即可向其发送文件。
+2. 新设备的首次请求需要人工确认,挂上 TUI:
+   ```bash
+   podman attach localsend
+   ```
+   按 `Y` 接受、`N` 拒绝或 `P` 接受并配对。配对后的设备以后自动接受。
+3. 按 `Ctrl+P`、`Ctrl+Q` 脱离。
+
+收到的文件存放在 `.env` 中 `LOCALSEND_DESTINATION` 指定的目录。
+
+## 配置
+
+| 文件 | 作用 |
+|---|---|
+| `config/localsend-cli/config.toml` | 设置:`alias`、`port`、`destination`(容器内路径 `/downloads`)。修改后执行 `podman compose restart localsend` |
+| `.env` | `LOCALSEND_DESTINATION`:宿主目录,挂载为容器内 `/downloads` |
+| `config/localsend-cli/identity.pem`、`paired-v2.json` | 设备身份与配对列表,跨重建保留 |
+
+## 自动更新
+
+`update.sh` 从 GitHub API 获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本则重建镜像并重建容器。手动执行 `bash update.sh`,或用附带的 systemd 用户定时器每周自动执行:
+
+```bash
+systemctl --user enable --now localsend-update.timer
+```
+
+## 注意事项
+
+- 容器占用宿主 53317 端口。
+- 接收端运行时,无法通过本容器向外部发送文件(端口冲突)。需要发送时,直接在宿主上运行 CLI 二进制。
+- `VERSION`、`.env`、`config/` 为本机特有内容,已 gitignore;其余文件可提交。
+
+## 目录结构
+
+```
+├── Dockerfile          # 多阶段构建;版本经 --build-arg 传入(零硬编码)
+├── docker-compose.yml # host 网络、keep-id 用户命名空间、持久化配置挂载
+├── update.sh           # 检查最新 release → 构建 → 重建容器
+├── .env.example        # .env 模板(LOCALSEND_DESTINATION)
+└── config/             # 持久化配置与配对数据(已 gitignore)
+    └── localsend-cli/
+        ├── config.toml
+        ├── identity.pem
+        └── paired-v2.json
+```
