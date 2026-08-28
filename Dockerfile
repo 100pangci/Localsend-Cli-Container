@@ -14,7 +14,11 @@ RUN test -n "$VERSION" && \
     chmod +x /usr/local/bin/localsend-cli
 
 FROM docker.io/library/debian:bookworm-slim
+# tini as PID 1: forwards SIGTERM to the Go binary, which would otherwise be
+# ignored when running as PID 1 (container stop would hang until SIGKILL)
+RUN apt-get update && apt-get install -y --no-install-recommends tini && \
+    rm -rf /var/lib/apt/lists/*
 RUN useradd -u 1000 -m localsend
 COPY --from=builder /usr/local/bin/localsend-cli /usr/local/bin/localsend-cli
 USER localsend
-ENTRYPOINT ["/usr/local/bin/localsend-cli"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/localsend-cli"]
