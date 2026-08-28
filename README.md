@@ -62,7 +62,7 @@ Received files land in the directory set in `.env` (`LOCALSEND_DESTINATION`).
 
 ## Auto-update
 
-`build.sh` fetches the latest release tag from the GitHub API and compares it with the `VERSION` file (machine state, gitignored). On a new version it rebuilds the image and recreates the container. Run manually with `bash build.sh`, or let the included systemd user timer do it weekly:
+`build.sh` fetches the latest release tag from the GitHub API and compares it with the `VERSION` file (machine state, gitignored). On a new version it **pulls the pre-built image from Docker Hub** (`ywpc05/localsend-cli`, built by GitHub Actions) and recreates the container — no local build needed. It only falls back to a local `podman build` if the pre-built image is not available yet (e.g. CI has not built it). Run manually with `bash build.sh`, or let the included systemd user timer do it weekly:
 
 ```bash
 systemctl --user enable --now localsend-update.timer
@@ -70,7 +70,7 @@ systemctl --user enable --now localsend-update.timer
 
 ## GitHub Actions build
 
-The repository also ships a [GitHub Actions workflow](.github/workflows/build-image.yml) that resolves the latest LocalSend release, builds the image and pushes it to Docker Hub (`ywpc05/localsend-cli`). It runs on every relevant push, weekly (Monday 09:00 UTC) and on manual dispatch, tagging both `latest` and the release version.
+The repository ships a [GitHub Actions workflow](.github/workflows/build-image.yml) that runs daily (Monday–Sunday 09:00 UTC), on every relevant push and on manual dispatch. It resolves the latest LocalSend release, checks Docker Hub for an existing image of that version and — only when a **new version** is found — builds and pushes the image (`ywpc05/localsend-cli`), tagging both `latest` and the release version.
 
 You can use the pre-built image directly on any machine with Docker:
 

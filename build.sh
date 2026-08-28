@@ -1,6 +1,8 @@
 #!/bin/bash
-# LocalSend CLI auto-update: resolve the latest GitHub release, rebuild the image
-# and recreate the container when a new version is available.
+# LocalSend CLI auto-update: resolve the latest GitHub release, then pull the
+# pre-built image from Docker Hub (built by GitHub Actions) and recreate the
+# container when a new version is available. Falls back to a local build only
+# if the pre-built image is not available yet.
 # Scheduled via the systemd user timer (localsend-update.timer, Monday 04:00);
 # run manually with: bash build.sh
 # First use: podman attach localsend, press P on an incoming request to pair a
@@ -22,9 +24,19 @@ if [ "$LATEST" = "$CURRENT" ]; then
     exit 0
 fi
 
-echo "[UPDATE] $CURRENT -> $LATEST, building image..."
-podman build --network=host --build-arg VERSION="$LATEST" -t localsend-cli:latest . || exit 1
-echo "$LATEST" > VERSION
+echo "[UPDATE] $CURRENT -> $LATEST"
+
+# Prefer the image pre-built by GitHub Actions (ywpc05/localsend-cli)
+if podman pull docker.io/ywpc05/localsend-cli:"$LATEST"; then
+    podman tag docker.io/ywpc05/localsend-cli:"$LATEST" localsend-cli:latest
+    echo "$LATEST" > VERSION
+elif podman build --network=host --build-arg VERSION="$LATEST" -t localsend-cli:latest .; then
+    echo "[WARN] Pre-built image not available yet, built locally"
+    echo "$LATEST" > VERSION
+else
+    echo "[WARN] Pre-built image not available yet and local build failed, will retry on next run"
+    exit 1
+fi
 
 # Important: unset proxy env before recreating the container, otherwise a dead
 # address (e.g. 127.0.0.1:1145) is baked into the new container's environment.

@@ -62,7 +62,7 @@ systemctl --user enable --now localsend-update.timer   # 每周自动更新(可�
 
 ## 自动更新
 
-`build.sh` 从 GitHub API 获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本则重建镜像并重建容器。手动执行 `bash build.sh`,或用附带的 systemd 用户定时器每周自动执行:
+`build.sh` 从 GitHub API 获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本时**直接从 Docker Hub 拉取预构建镜像**(`ywpc05/localsend-cli`,由 GitHub Actions 构建)并重建容器,无需本地构建。仅当预构建镜像还没就绪(例如 CI 尚未构建)时才回退到本地 `podman build`。手动执行 `bash build.sh`,或用附带的 systemd 用户定时器每周自动执行:
 
 ```bash
 systemctl --user enable --now localsend-update.timer
@@ -70,7 +70,7 @@ systemctl --user enable --now localsend-update.timer
 
 ## GitHub Actions 构建
 
-仓库还附带一个 [GitHub Actions workflow](.github/workflows/build-image.yml):自动解析 LocalSend 最新 release、构建镜像并推送到 Docker Hub(`ywpc05/localsend-cli`)。在相关文件 push、每周一 09:00 UTC 定时及手动触发时运行,同时打 `latest` 和具体版本两个 tag。
+仓库附带一个 [GitHub Actions workflow](.github/workflows/build-image.yml):每天 09:00 UTC 定时、相关文件 push 及手动触发时运行。它会解析 LocalSend 最新 release,先检查 Docker Hub 上该版本镜像是否已存在,只有发现**新版本**才构建并推送到 `ywpc05/localsend-cli`,同时打 `latest` 和具体版本两个 tag。
 
 任何装有 Docker 的机器都可以直接使用预构建镜像:
 
