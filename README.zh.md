@@ -68,6 +68,22 @@ systemctl --user enable --now localsend-update.timer   # 每周自动更新(可�
 systemctl --user enable --now localsend-update.timer
 ```
 
+## GitHub Actions 构建
+
+仓库还附带一个 [GitHub Actions workflow](.github/workflows/build-image.yml):自动解析 LocalSend 最新 release、构建镜像并推送到 Docker Hub(`ywpc05/localsend-cli`)。在相关文件 push、每周一 09:00 UTC 定时及手动触发时运行,同时打 `latest` 和具体版本两个 tag。
+
+任何装有 Docker 的机器都可以直接使用预构建镜像:
+
+```bash
+docker pull ywpc05/localsend-cli:latest
+docker run -d --name localsend --network host \
+  -v "$PWD/downloads:/downloads" \
+  -v "$PWD/config:/home/localsend/.config" \
+  ywpc05/localsend-cli:latest
+```
+
+注意 compose 文件里的 `userns_mode: keep-id` 是 podman 专有配置,用 Docker 时需去掉该键(见 [Podman 与 Docker 的区别](#podman-与-docker-的区别))。
+
 ## 注意事项
 
 - 容器占用宿主 53317 端口。

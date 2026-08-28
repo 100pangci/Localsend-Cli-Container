@@ -68,6 +68,22 @@ Received files land in the directory set in `.env` (`LOCALSEND_DESTINATION`).
 systemctl --user enable --now localsend-update.timer
 ```
 
+## GitHub Actions build
+
+The repository also ships a [GitHub Actions workflow](.github/workflows/build-image.yml) that resolves the latest LocalSend release, builds the image and pushes it to Docker Hub (`ywpc05/localsend-cli`). It runs on every relevant push, weekly (Monday 09:00 UTC) and on manual dispatch, tagging both `latest` and the release version.
+
+You can use the pre-built image directly on any machine with Docker:
+
+```bash
+docker pull ywpc05/localsend-cli:latest
+docker run -d --name localsend --network host \
+  -v "$PWD/downloads:/downloads" \
+  -v "$PWD/config:/home/localsend/.config" \
+  ywpc05/localsend-cli:latest
+```
+
+Note the compose file (`userns_mode: keep-id`) is podman-specific; for Docker omit that key (see [Podman vs Docker](#podman-vs-docker)).
+
 ## Notes
 
 - The container occupies port 53317 on the host.
