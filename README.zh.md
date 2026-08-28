@@ -1,6 +1,6 @@
 # LocalSend CLI 容器
 
-在 podman 容器中运行官方 [LocalSend](https://github.com/localsend/localsend) CLI,作为局域网文件接收端,支持自动更新。
+在 podman 容器中运行官方 [LocalSend](https://github.com/localsend/localsend) CLI,作为局域网文件接收端。镜像在云端(GitHub Actions)预构建并推送至 Docker Hub,容器本身不在本地构建。
 
 [English](README.md)
 
@@ -9,7 +9,7 @@
 - **host 网络** — 组播发现与 53317 端口直接在局域网内生效
 - **配置持久化** — 设置存放在 `config/localsend-cli/config.toml`(对应容器内 `~/.config/localsend-cli`),重建/重启容器均保留
 - **配对** — 每台设备按一次 `P` 配对,配对后永久自动接受
-- **自动更新** — 自动解析 GitHub 最新 release,重建镜像并重启容器(手动或 systemd 定时器)
+- **自动更新** — 自动解析 GitHub 最新 release,从 Docker Hub 拉取预构建镜像并重启容器(手动或 systemd 定时器)
 
 ## 依赖
 
@@ -28,7 +28,7 @@
    - `podman attach localsend` → `docker attach localsend`
    - `podman image prune -f` → `docker image prune -f`
 2. **删除 `docker-compose.yml` 中的 `userns_mode: keep-id`** — 这是 podman 专有配置。Docker 默认将容器内 UID 直接对应宿主 UID,宿主上属主为 UID 1000 的挂载目录,容器内 UID 1000 本就可写。其余配置原样保留。
-3. **`build.sh` 内部使用 podman**。可以手动执行等价的 `docker build --network=host --build-arg VERSION=... -t localsend-cli:latest .` + `docker compose up -d --force-recreate`,或直接 `sed -i 's/\bpodman\b/docker/g' build.sh` 转换脚本。
+3. **`build.sh` 只拉取,不构建。** 它解析最新 release 并从 Docker Hub 拉取预构建镜像(见 [自动更新](#自动更新))。用 Docker 时,执行等价的 `docker pull ywpc05/localsend-cli:<版本>` + `docker tag` + `docker compose up -d --force-recreate`,或直接 `sed -i 's/\bpodman\b/docker/g' build.sh` 转换脚本。
 4. **`:z` 挂载选项**在非 SELinux 系统上无害,支持 SELinux 的 Docker 守护进程也可用,保留即可。
 5. `Dockerfile`、`docker-compose.yml`、`.env.example` 和 systemd 单元完全兼容,无需改动。
 
@@ -36,7 +36,7 @@
 
 ```bash
 cp .env.example .env        # 按需修改
-bash build.sh              # 构建最新版本镜像并启动容器
+bash build.sh              # 拉取最新预构建镜像并启动容器
 systemctl --user enable --now localsend-update.timer   # 每周自动更新(可选)
 ```
 
@@ -62,7 +62,7 @@ systemctl --user enable --now localsend-update.timer   # 每周自动更新(可�
 
 ## 自动更新
 
-`build.sh` 从 GitHub API 获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本时**直接从 Docker Hub 拉取预构建镜像**(`ywpc05/localsend-cli`,由 GitHub Actions 构建)并重建容器,无需本地构建。仅当预构建镜像还没就绪(例如 CI 尚未构建)时才回退到本地 `podman build`。手动执行 `bash build.sh`,或用附带的 systemd 用户定时器每周自动执行:
+`build.sh` 从 GitHub API 获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本时**从 Docker Hub 拉取预构建镜像**(`ywpc05/localsend-cli`,由 GitHub Actions 构建)并重建容器,镜像从不本地构建。若 CI 还没构建好,则给出警告退出,下次运行自动重试。手动执行 `bash build.sh`,或用附带的 systemd 用户定时器每周自动执行:
 
 ```bash
 systemctl --user enable --now localsend-update.timer
@@ -95,7 +95,7 @@ docker run -d --name localsend --network host \
 ```
 ├── Dockerfile          # 多阶段构建;版本经 --build-arg 传入(零硬编码)
 ├── docker-compose.yml # host 网络、keep-id 用户命名空间、持久化配置挂载
-├── build.sh           # 检查最新 release → 构建 → 重建容器
+├── build.sh           # 检查最新 release → 拉取预构建镜像 → 重建容器
 ├── .env.example        # .env 模板(LOCALSEND_DESTINATION)
 └── config/             # 持久化配置与配对数据(已 gitignore)
     └── localsend-cli/
