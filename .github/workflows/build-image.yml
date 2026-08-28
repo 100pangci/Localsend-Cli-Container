@@ -30,7 +30,11 @@ jobs:
       - name: Check if this version is already on Docker Hub
         id: check
         run: |
-          if docker manifest inspect "ywpc05/localsend-cli:${{ steps.release.outputs.version }}" >/dev/null 2>&1; then
+          if [ "${{ github.event_name }}" = "push" ]; then
+            # Code changed: always rebuild, even if the version is unchanged
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "Push event, building image"
+          elif docker manifest inspect "ywpc05/localsend-cli:${{ steps.release.outputs.version }}" >/dev/null 2>&1; then
             echo "Version ${{ steps.release.outputs.version }} already built, nothing to do"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
