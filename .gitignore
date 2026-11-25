@@ -8,6 +8,9 @@ VERSION
 # device private key, do not commit)
 config/
 
+# Received files (default bind mount target)
+downloads/
+
 # Downloaded artifacts
 *.tar.gz
 

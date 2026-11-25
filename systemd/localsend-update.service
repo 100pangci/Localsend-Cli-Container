@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for and apply LocalSend CLI container updates
+
+[Service]
+Type=oneshot
+# Adjust to the directory where this repository is cloned.
+WorkingDirectory=%h/localsend-cli-container
+ExecStart=/usr/bin/bash build.sh
+# Uncomment and adjust if a proxy is required to reach GitHub / Docker Hub.
+#Environment=HTTP_PROXY=http://127.0.0.1:7890
+#Environment=HTTPS_PROXY=http://127.0.0.1:7890

@@ -13,9 +13,37 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-LATEST=$(curl -sf https://api.github.com/repos/localsend/localsend/releases/latest \
-    | python3 -c "import json,sys; print(json.load(sys.stdin)['tag_name'])") \
-    || { echo "[FAIL] Could not resolve the latest release (proxy/network?)"; exit 1; }
+if ! RELEASE_URL=$(curl \
+    --fail \
+    --location \
+    --silent \
+    --show-error \
+    --retry 5 \
+    --retry-all-errors \
+    --retry-delay 2 \
+    --retry-max-time 60 \
+    --connect-timeout 10 \
+    --max-time 30 \
+    --output /dev/null \
+    --write-out '%{url_effective}' \
+    https://github.com/localsend/localsend/releases/latest); then
+    echo "[FAIL] Could not resolve the latest release; check the GitHub/network/proxy error above." >&2
+    exit 1
+fi
+
+case "$RELEASE_URL" in
+    https://github.com/localsend/localsend/releases/tag/*) ;;
+    *)
+        echo "[FAIL] Unexpected latest-release URL: $RELEASE_URL" >&2
+        exit 1
+        ;;
+esac
+
+LATEST="${RELEASE_URL##*/}"
+if [[ ! "$LATEST" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+    echo "[FAIL] Invalid Docker image tag from latest-release URL: $LATEST" >&2
+    exit 1
+fi
 CURRENT=$(cat VERSION 2>/dev/null || echo none)
 
 if [ "$LATEST" = "$CURRENT" ]; then
