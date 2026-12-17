@@ -1,8 +1,16 @@
 # LocalSend CLI Container
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="Containers / LocalSend — Receive files on your LAN"></p>
+
+<p align="center"><strong>English</strong> · <a href="README.zh.md">简体中文</a></p>
+
+<p align="center"><a href="#guide-4">Quick Start</a> &nbsp; · &nbsp; <a href="#guide-5">Usage</a> &nbsp; · &nbsp; <a href="#guide-6">Configuration</a></p>
+
 Run the official [LocalSend](https://github.com/localsend/localsend) CLI as a LAN file receiver in a podman container. Images are pre-built in the cloud (GitHub Actions) and pulled from Docker Hub — the container itself is never built locally.
 
-[简体中文](README.zh.md)
+
 
 ## Features
 
@@ -33,6 +41,8 @@ This project targets **podman** (`podman compose`, `podman build`, `podman attac
 4. **The `:z` mount option is harmless on non-SELinux systems** and works on SELinux-enabled Docker daemons as well; keep it.
 5. `Dockerfile`, `docker-compose.yml`, `.env.example` and the systemd units are fully compatible as-is.
 
+<a name="guide-4"></a>
+
 ## Quick Start
 
 ```bash
@@ -48,6 +58,8 @@ systemctl --user enable --now localsend-update.timer
 loginctl enable-linger "$USER"   # keep the timer running while logged out
 ```
 
+<a name="guide-5"></a>
+
 ## Usage
 
 1. Devices on the LAN will discover the receiver by its alias (default `localsend-nas`) and can send files to it.
@@ -59,6 +71,8 @@ loginctl enable-linger "$USER"   # keep the timer running while logged out
 3. Detach with `Ctrl+P`, `Ctrl+Q`.
 
 Received files land in the directory set in `.env` (`LOCALSEND_DESTINATION`).
+
+<a name="guide-6"></a>
 
 ## Configuration
 
@@ -112,3 +126,7 @@ Note the compose file (`userns_mode: keep-id`) is podman-specific; for Docker om
         ├── identity.pem
         └── paired-v2.json
 ```
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ Localsend-Cli-Container</a></p>

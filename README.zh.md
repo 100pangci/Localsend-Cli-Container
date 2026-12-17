@@ -1,8 +1,16 @@
 # LocalSend CLI 容器
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="Containers / LocalSend — Receive files on your LAN"></p>
+
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<p align="center"><a href="#guide-4">快速开始</a> &nbsp; · &nbsp; <a href="#guide-5">使用方法</a> &nbsp; · &nbsp; <a href="#guide-6">配置</a></p>
+
 在 podman 容器中运行官方 [LocalSend](https://github.com/localsend/localsend) CLI,作为局域网文件接收端。镜像在云端(GitHub Actions)预构建并推送至 Docker Hub,容器本身不在本地构建。
 
-[English](README.md)
+
 
 ## 特性
 
@@ -33,6 +41,8 @@
 4. **`:z` 挂载选项**在非 SELinux 系统上无害,支持 SELinux 的 Docker 守护进程也可用,保留即可。
 5. `Dockerfile`、`docker-compose.yml`、`.env.example` 和 systemd 单元完全兼容,无需改动。
 
+<a name="guide-4"></a>
+
 ## 快速开始
 
 ```bash
@@ -48,6 +58,8 @@ systemctl --user enable --now localsend-update.timer
 loginctl enable-linger "$USER"   # 未登录时仍保持定时器运行
 ```
 
+<a name="guide-5"></a>
+
 ## 使用方法
 
 1. 局域网内的设备按别名(默认 `localsend-nas`)发现接收端,即可向其发送文件。
@@ -59,6 +71,8 @@ loginctl enable-linger "$USER"   # 未登录时仍保持定时器运行
 3. 按 `Ctrl+P`、`Ctrl+Q` 脱离。
 
 收到的文件存放在 `.env` 中 `LOCALSEND_DESTINATION` 指定的目录。
+
+<a name="guide-6"></a>
 
 ## 配置
 
@@ -112,3 +126,7 @@ docker run -d --name localsend --network host \
         ├── identity.pem
         └── paired-v2.json
 ```
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ Localsend-Cli-Container</a></p>
