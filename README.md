@@ -30,23 +30,26 @@ Run the official [LocalSend](https://github.com/localsend/localsend) CLI as a LA
 
 ## Podman vs Docker
 
-This project targets **podman** (`podman compose`, `podman build`, `podman attach`). If you use **Docker**, apply these changes:
+[Compose](docker-compose.yml) uses Podman's `userns_mode: keep-id`. For Docker, remove that line and make both host directories writable by the image user (UID 1000). After preparing the directories and `.env` below, run these commands in place of `bash build.sh`.
 
-1. **Replace `podman` with `docker`** in every command:
-   - `podman compose up -d --force-recreate` → `docker compose up -d --force-recreate`
-   - `podman attach localsend` → `docker attach localsend`
-   - `podman image prune -f` → `docker image prune -f`
-2. **Remove `userns_mode: keep-id` from `docker-compose.yml`** — it is a podman-only key. Docker maps container UIDs directly to host UIDs by default, so a bind mount owned by UID 1000 on the host is already writable by the container's UID 1000. Keep everything else in the file as-is.
-3. **`build.sh` only pulls, never builds.** It resolves the latest release and pulls the pre-built image from Docker Hub (see [Auto-update](#auto-update)). With Docker, run the equivalent `docker pull ywpc05/localsend-cli:<version>` + `docker tag` + `docker compose up -d --force-recreate`, or convert the script with `sed -i 's/\bpodman\b/docker/g' build.sh`.
-4. **The `:z` mount option is harmless on non-SELinux systems** and works on SELinux-enabled Docker daemons as well; keep it.
-5. `Dockerfile`, `docker-compose.yml`, `.env.example` and the systemd units are fully compatible as-is.
+```bash
+docker pull docker.io/ywpc05/localsend-cli:latest
+docker tag docker.io/ywpc05/localsend-cli:latest localsend-cli:latest
+docker compose up -d --force-recreate
+```
+
+Compose expects the local tag `localsend-cli:latest`. Pair devices with `docker attach localsend`. The bundled timer calls the Podman script. Repeat the commands above for Docker updates.
 
 <a name="guide-4"></a>
 
 ## Quick Start
 
 ```bash
-cp .env.example .env        # then edit if needed
+mkdir -p downloads config
+# First run only. Keep any existing destination.
+if [ ! -e .env ]; then
+  printf 'LOCALSEND_DESTINATION=./downloads\n' > .env
+fi
 bash build.sh              # pulls the latest pre-built image and starts the container
 
 # Weekly auto-update (optional)
@@ -62,7 +65,7 @@ loginctl enable-linger "$USER"   # keep the timer running while logged out
 
 ## Usage
 
-1. Devices on the LAN will discover the receiver by its alias (default `localsend-nas`) and can send files to it.
+1. Look for the receiver on the sending device. The CLI configuration determines its alias. The repository does not set one.
 2. The first request from a new device needs a decision. Attach to the TUI:
    ```bash
    podman attach localsend
@@ -70,7 +73,7 @@ loginctl enable-linger "$USER"   # keep the timer running while logged out
    Press `Y` (accept), `N` (decline) or `P` (accept and pair). Paired devices are auto-accepted afterwards.
 3. Detach with `Ctrl+P`, `Ctrl+Q`.
 
-Received files land in the directory set in `.env` (`LOCALSEND_DESTINATION`).
+Set the CLI destination to `/downloads` to use the host directory selected by `LOCALSEND_DESTINATION`. Compose falls back to `./downloads` for an unset or empty value. If you copy `.env.example`, replace `/path/to/your/downloads` first.
 
 <a name="guide-6"></a>
 
@@ -84,6 +87,8 @@ Received files land in the directory set in `.env` (`LOCALSEND_DESTINATION`).
 
 ## Auto-update
 
+The user timer runs on Mondays at 04:00 and catches up on missed runs (`Persistent=true`). `build.sh` writes `VERSION` after pulling and tagging the image, before recreating the container. If recreation fails, fix the mount or permission issue and run `podman compose up -d --force-recreate` directly. Use the same command after editing `.env`. The script exits early when the version already matches.
+
 `build.sh` resolves the latest release tag through GitHub's latest-release redirect (with retries) and compares it with the `VERSION` file (machine state, gitignored). On a new version it **pulls the pre-built image from Docker Hub** (`ywpc05/localsend-cli`, built by GitHub Actions) and recreates the container — the image is never built locally. If the CI build is not ready yet it exits with a warning and retries on the next run. Run manually with `bash build.sh`, or install the systemd user units from `systemd/` (see [Quick Start](#quick-start)) and let the timer run it weekly.
 
 ## GitHub Actions build
@@ -94,7 +99,8 @@ You can use the pre-built image directly on any machine with Docker:
 
 ```bash
 docker pull ywpc05/localsend-cli:latest
-docker run -d --name localsend --network host \
+mkdir -p downloads config
+docker run -dit --name localsend --network host \
   -v "$PWD/downloads:/downloads" \
   -v "$PWD/config:/home/localsend/.config" \
   ywpc05/localsend-cli:latest

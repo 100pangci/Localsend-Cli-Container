@@ -30,23 +30,26 @@
 
 ## Podman 与 Docker 的区别
 
-本项目面向 **podman**(命令为 `podman compose`、`podman build`、`podman attach`)。如果使用 **Docker**,需要做以下改动:
+仓库的 [Compose 文件](docker-compose.yml) 使用 Podman 的 `userns_mode: keep-id`。使用 Docker 时先移除这一行，确认镜像用户 UID 1000 可以写入下载目录和配置目录。准备好下方的目录和 `.env` 后，用以下命令替代 `bash build.sh`。
 
-1. **所有 `podman` 命令换成 `docker`**:
-   - `podman compose up -d --force-recreate` → `docker compose up -d --force-recreate`
-   - `podman attach localsend` → `docker attach localsend`
-   - `podman image prune -f` → `docker image prune -f`
-2. **删除 `docker-compose.yml` 中的 `userns_mode: keep-id`** — 这是 podman 专有配置。Docker 默认将容器内 UID 直接对应宿主 UID,宿主上属主为 UID 1000 的挂载目录,容器内 UID 1000 本就可写。其余配置原样保留。
-3. **`build.sh` 只拉取,不构建。** 它解析最新 release 并从 Docker Hub 拉取预构建镜像(见 [自动更新](#自动更新))。用 Docker 时,执行等价的 `docker pull ywpc05/localsend-cli:<版本>` + `docker tag` + `docker compose up -d --force-recreate`,或直接 `sed -i 's/\bpodman\b/docker/g' build.sh` 转换脚本。
-4. **`:z` 挂载选项**在非 SELinux 系统上无害,支持 SELinux 的 Docker 守护进程也可用,保留即可。
-5. `Dockerfile`、`docker-compose.yml`、`.env.example` 和 systemd 单元完全兼容,无需改动。
+```bash
+docker pull docker.io/ywpc05/localsend-cli:latest
+docker tag docker.io/ywpc05/localsend-cli:latest localsend-cli:latest
+docker compose up -d --force-recreate
+```
+
+Compose 引用本地标签 `localsend-cli:latest`。配对时使用 `docker attach localsend`。仓库提供的定时服务调用 Podman 脚本，Docker 更新时重复上述命令即可。
 
 <a name="guide-4"></a>
 
 ## 快速开始
 
 ```bash
-cp .env.example .env        # 按需修改
+mkdir -p downloads config
+# 首次设置。已有 .env 时保留自定义目录。
+if [ ! -e .env ]; then
+  printf 'LOCALSEND_DESTINATION=./downloads\n' > .env
+fi
 bash build.sh              # 拉取最新预构建镜像并启动容器
 
 # 每周自动更新(可选)
@@ -62,7 +65,7 @@ loginctl enable-linger "$USER"   # 未登录时仍保持定时器运行
 
 ## 使用方法
 
-1. 局域网内的设备按别名(默认 `localsend-nas`)发现接收端,即可向其发送文件。
+1. 在发送端查找接收设备。设备别名取决于 CLI 配置，仓库没有预设别名。
 2. 新设备的首次请求需要人工确认,挂上 TUI:
    ```bash
    podman attach localsend
@@ -70,7 +73,7 @@ loginctl enable-linger "$USER"   # 未登录时仍保持定时器运行
    按 `Y` 接受、`N` 拒绝或 `P` 接受并配对。配对后的设备以后自动接受。
 3. 按 `Ctrl+P`、`Ctrl+Q` 脱离。
 
-收到的文件存放在 `.env` 中 `LOCALSEND_DESTINATION` 指定的目录。
+在 CLI 设置中将接收路径设为 `/downloads`，对应宿主机的 `LOCALSEND_DESTINATION`。未设置或留空时 Compose 使用 `./downloads`。若从 `.env.example` 复制，请先替换 `/path/to/your/downloads`。
 
 <a name="guide-6"></a>
 
@@ -84,6 +87,8 @@ loginctl enable-linger "$USER"   # 未登录时仍保持定时器运行
 
 ## 自动更新
 
+用户定时器在每周一 04:00 运行，`Persistent=true` 允许补跑错过的任务。`build.sh` 在拉取和打标签后、重建容器前写入 `VERSION`。如果重建失败，修复挂载或权限后直接运行 `podman compose up -d --force-recreate`。修改 `.env` 后也用这条命令生效，同版本再次执行脚本会提前退出。
+
 `build.sh` 通过 GitHub 的 latest-release 重定向(带重试和响应校验)获取最新 release 标签,与 `VERSION` 文件(本机状态,已 gitignore)比对。有新版本时**从 Docker Hub 拉取预构建镜像**(`ywpc05/localsend-cli`,由 GitHub Actions 构建)并重建容器,镜像从不本地构建。若 CI 还没构建好,则给出警告退出,下次运行自动重试。手动执行 `bash build.sh`,或安装 `systemd/` 下的用户单元(见 [快速开始](#快速开始)),由定时器每周自动执行。
 
 ## GitHub Actions 构建
@@ -94,7 +99,8 @@ loginctl enable-linger "$USER"   # 未登录时仍保持定时器运行
 
 ```bash
 docker pull ywpc05/localsend-cli:latest
-docker run -d --name localsend --network host \
+mkdir -p downloads config
+docker run -dit --name localsend --network host \
   -v "$PWD/downloads:/downloads" \
   -v "$PWD/config:/home/localsend/.config" \
   ywpc05/localsend-cli:latest
